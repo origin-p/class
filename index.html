@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>반짝반짝 학급 엑셀 취합기 (.xlsx / .zip)</title>
+<!-- SheetJS (xlsx) & JSZip CDN -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<!-- 둥글둥글 귀여운 한글 폰트 (Jua & Noto Sans KR) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-cream: #fffbf2;
+    --bg-dot: #f5ebd6;
+    --card-bg: #ffffff;
+    --border-soft: #f0e2c8;
+    --primary: #ff7a59;
+    --primary-dark: #e85d3c;
+    --primary-light: #fff0eb;
+    --mint: #2ec4b6;
+    --mint-dark: #1fa396;
+    --mint-light: #e6f9f7;
+    --yellow: #ffbe0b;
+    --yellow-light: #fff8db;
+    --purple: #8338ec;
+    --purple-light: #f3ebff;
+    --text-dark: #2d3142;
+    --text-muted: #6c728a;
+    --shadow-cute: 0 8px 20px rgba(255, 166, 128, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-cream);
+    background-image: radial-gradient(var(--bg-dot) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    color: var(--text-dark);
+    padding: 28px 16px 48px;
+    line-height: 1.55;
+  }
+
+  .container {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* 헤더 배너 */
+  header {
+    background: linear-gradient(135deg, #fff4e4 0%, #ffe8df 100%);
+    border: 2.5px solid #ffd5c2;
+    border-radius: 24px;
+    padding: 24px 28px;
+    box-shadow: var(--shadow-cute);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .header-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .mascot-badge {
+    width: 60px;
+    height: 60px;
+    background: #ffffff;
+    border: 2.5px solid #ffb59e;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    box-shadow: 0 4px 10px rgba(255, 122, 89, 0.18);
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 400;
+    color: #3d2c2e;
+    letter-spacing: 0.01em;
+    margin-bottom: 4px;
+  }
+
+  header p {
+    font-size: 0.92rem;
+    color: #6b585a;
+    font-weight: 500;
+  }
+
+  .safe-pill {
+    background: #ffffff;
+    border: 2px solid #bcece6;
+    color: #167c72;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 공통 카드 */
+  .card {
+    background: var(--card-bg);
+    border: 2px solid var(--border-soft);
+    border-radius: 24px;
+    padding: 24px 26px;
+    box-shadow: var(--shadow-cute);
+  }
+
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--yellow-light);
+    border: 1.5px solid #f7d060;
+    color: #8a5a00;
+    font-family: 'Jua', sans-serif;
+    font-size: 0.95rem;
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+
+  /* 귀여운 드롭존 */
+  .drop-zone {
+    border: 3px dashed #ffb49a;
+    background: linear-gradient(180deg, #fff9f6 0%, #fff1eb 100%);
+    border-radius: 20px;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--primary);
+    background: #ffe6dc;
+    transform: translateY(-3px) scale(1.005);
+  }
+
+  .drop-icon {
+    font-size: 2.6rem;
+    margin-bottom: 8px;
+    display: inline-block;
+    animation: floatIcon 2.6s ease-in-out infinite;
+  }
+
+  @keyframes floatIcon {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .drop-zone h2 {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 400;
+    color: #d94e2b;
+    margin-bottom: 6px;
+  }
+
+  .drop-zone p {
+    font-size: 0.9rem;
+    color: #6b585a;
+  }
+
+  .ext-tags {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .ext-tag {
+    background: #fff;
+    border: 1.5px solid #ffc9b8;
+    color: #d94e2b;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  /* 옵션 설정 영역 */
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 2px dashed #f2e4ce;
+  }
+
+  .opt-box {
+    background: #fcfaf5;
+    border: 1.5px solid #efe3cc;
+    border-radius: 16px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .opt-box > label {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: #4a3f35;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .opt-box input[type="text"], .opt-box select {
+    padding: 9px 12px;
+    border: 2px solid #e6d7be;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    background: #fff;
+    color: var(--text-dark);
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .opt-box input[type="text"]:focus, .opt-box select:focus {
+    border-color: var(--primary);
+  }
+
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.87rem;
+    font-weight: 600;
+    color: #4a3f35;
+    cursor: pointer;
+    padding: 3px 0;
+  }
+
+  .chk-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  /* 업로드된 반 파일 칩 */
+  .file-chips-wrap {
+    margin-top: 16px;
+  }
+
+  .file-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip {
+    background: var(--purple-light);
+    border: 1.5px solid #d5baff;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #5a22b5;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 2px 5px rgba(131, 56, 236, 0.08);
+  }
+
+  .chip span.cnt {
+    background: #ffffff;
+    color: #6f2dbd;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.76rem;
+    border: 1px solid #dec9ff;
+  }
+
+  /* 결과 요약 및 버튼 영역 */
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .stat-cards {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .stat-mini {
+    background: #fff9e6;
+    border: 2px solid #ffe08a;
+    border-radius: 16px;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stat-mini.mint {
+    background: var(--mint-light);
+    border-color: #a3ebe3;
+  }
+
+  .stat-mini .emoji {
+    font-size: 1.45rem;
+  }
+
+  .stat-mini .label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .stat-mini .val {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.25rem;
+    color: var(--text-dark);
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    border: none;
+    border-radius: 16px;
+    padding: 12px 20px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  button:active {
+    transform: translateY(2px);
+  }
+
+  .btn-download {
+    background: linear-gradient(135deg, #2ec4b6 0%, #1ca89b 100%);
+    color: #ffffff;
+    box-shadow: 0 5px 14px rgba(46, 196, 182, 0.35);
+    font-size: 1rem;
+    padding: 13px 24px;
+  }
+
+  .btn-download:hover {
+    background: linear-gradient(135deg, #26b3a5 0%, #179488 100%);
+    transform: translateY(-2px);
+  }
+
+  .btn-reset {
+    background: #f3ece0;
+    color: #6b5b45;
+    border: 1.5px solid #e0d3be;
+  }
+
+  .btn-reset:hover {
+    background: #e8decb;
+  }
+
+  /* 과목(항목)별 집계 스티커 영역 */
+  .summary-section {
+    background: #f9fcff;
+    border: 2px solid #d8ebff;
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin: 18px 0;
+  }
+
+  .summary-title {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #2563eb;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .summary-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill {
+    background: #ffffff;
+    border: 1.5px solid #b6d8ff;
+    color: #1e40af;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.06);
+  }
+
+  .pill strong {
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+  }
+
+  /* 테이블 검색 필터 바 */
+  .table-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .search-input {
+    padding: 8px 14px;
+    border: 2px solid #e2d8c5;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    width: 260px;
+    max-width: 100%;
+    outline: none;
+    background: #fffdf9;
+  }
+
+  .search-input:focus {
+    border-color: var(--mint);
+  }
+
+  /* 시인성 강화 미리보기 테이블 */
+  .table-wrap {
+    max-height: 450px;
+    overflow: auto;
+    border: 2px solid #ebdec9;
+    border-radius: 18px;
+    background: #fff;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  th {
+    background: #fff3e0;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 12px 14px;
+    border-bottom: 2px solid #f2d5a7;
+    font-weight: 800;
+    color: #5c3d1e;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f5efe4;
+    white-space: nowrap;
+    color: #2d3142;
+    font-weight: 500;
+  }
+
+  tbody tr:nth-child(even) td {
+    background-color: #fffcf7;
+  }
+
+  tbody tr:hover td {
+    background-color: #fff2e6;
+    transition: background-color 0.12s;
+  }
+
+  .num-badge {
+    display: inline-block;
+    min-width: 28px;
+    padding: 2px 7px;
+    background: #f1ede4;
+    color: #6e6555;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .subject-tag {
+    display: inline-block;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: #eef6ff;
+    color: #1d4ed8;
+    border: 1px solid #c7e0ff;
+  }
+
+  .class-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: #f3ebff;
+    color: #6d28d9;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 상단 헤더 -->
+  <header>
+    <div class="header-title-wrap">
+      <div class="mascot-badge">🐣</div>
+      <div>
+        <h1>반짝반짝 학급 엑셀 취합기</h1>
+        <p>각 반 엑셀 파일이나 압축(.zip) 파일을 쏙 넣으면 한 번에 예쁘게 합쳐드려요!</p>
+      </div>
+    </div>
+    <div class="safe-pill">🔒 서버 전송 없이 내 PC에서 100% 안전 처리</div>
+  </header>
+
+  <!-- 1단계: 파일 업로드 및 옵션 -->
+  <section class="card">
+    <div class="step-badge">STEP 1 · 파일 올리기 & 취합 설정</div>
+
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="drop-icon">📂✨</div>
+      <h2>여기를 클릭하거나 파일들을 끌어다 놓으세요!</h2>
+      <p>1반.xlsx ~ 10반.xlsx 여러 개를 한꺼번에 선택하거나, ZIP 파일 통째로 올려도 됩니다.</p>
+      <div class="ext-tags">
+        <span class="ext-tag">.xlsx</span>
+        <span class="ext-tag">.xls</span>
+        <span class="ext-tag">.csv</span>
+        <span class="ext-tag">.zip 자동압축해제</span>
+      </div>
+      <input type="file" id="file-input" multiple accept=".xlsx,.xls,.csv,.zip" class="hidden">
+    </div>
+
+    <div class="options-grid">
+      <div class="opt-box">
+        <label for="opt-filename">🏷️ 저장할 파일 이름</label>
+        <input type="text" id="opt-filename" value="전체학급_취합결과" placeholder="파일명을 입력하세요">
+      </div>
+      <div class="opt-box">
+        <label for="opt-sort">🔢 데이터 정렬 방식</label>
+        <select id="opt-sort" onchange="rebuildMergedData()">
+          <option value="natural">반 순서대로 (1반 → 2반 → … → 10반)</option>
+          <option value="first_col">첫 번째 열(학번 등) 오름차순 정렬</option>
+        </select>
+      </div>
+      <div class="opt-box">
+        <label>🎀 편리한 추가 옵션</label>
+        <label class="chk-row">
+          <input type="checkbox" id="opt-add-source" onchange="rebuildMergedData()">
+          <span>맨 앞에 [원본파일(학급)] 열 넣기</span>
+        </label>
+        <label class="chk-row">
+          <input type="checkbox" id="opt-add-summary" checked>
+          <span>[항목별_집계] 요약 시트 같이 만들기</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="file-chips-wrap">
+      <div class="file-chips" id="file-chips"></div>
+    </div>
+  </section>
+
+  <!-- 2단계: 취합 결과 확인 및 다운로드 -->
+  <section class="card hidden" id="result-section">
+    <div class="step-badge" style="background:var(--mint-light); border-color:#8ce3da; color:#116e65;">STEP 2 · 취합 결과 미리보기 & 다운로드</div>
+
+    <div class="action-bar">
+      <div class="stat-cards">
+        <div class="stat-mini">
+          <span class="emoji">📁</span>
+          <div>
+            <div class="label">취합된 파일</div>
+            <div class="val"><span id="stat-files">0</span>개 반</div>
+          </div>
+        </div>
+        <div class="stat-mini mint">
+          <span class="emoji">🧑‍🎓</span>
+          <div>
+            <div class="label">전체 취합 인원</div>
+            <div class="val"><span id="stat-rows">0</span>명(행)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-reset" onclick="resetAll()">🔄 비우기</button>
+        <button class="btn-download" id="btn-download" onclick="downloadExcel()">📥 통합 엑셀(.xlsx) 다운로드</button>
+      </div>
+    </div>
+
+    <!-- 과목/항목별 집계 요약 -->
+    <div id="summary-section" class="summary-section hidden">
+      <div class="summary-title">📌 항목별 자동 인원 집계 (<span id="summary-col-name"></span> 기준)</div>
+      <div id="summary-area" class="summary-pills"></div>
+    </div>
+
+    <!-- 빠른 검색 필터 -->
+    <div class="table-toolbar">
+      <span style="font-size:0.85rem; font-weight:700; color:#6c728a;">📋 전체 명단 미리보기</span>
+      <input type="text" id="table-search" class="search-input" placeholder="🔍 이름, 학번, 강좌명 빠른 검색..." oninput="renderTableBody()">
+    </div>
+
+    <div class="table-wrap">
+      <table id="preview-table">
+        <thead id="preview-thead"></thead>
+        <tbody id="preview-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  let loadedSheets = []; // { fileName, sheetName, headers, rows }
+  let mergedHeaders = [];
+  let mergedRows = [];
+  let hasCategoryBadge = false;
+
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) handleFiles(e.target.files);
+    fileInput.value = '';
+  });
+
+  // 자연 정렬 (1반, 2반 ... 10반 순서 보장)
+  function naturalCompare(a, b) {
+    return a.localeCompare(b, 'ko', { numeric: true, sensitivity: 'base' });
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList);
+
+    for (const file of files) {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.zip')) {
+        const zip = await JSZip.loadAsync(file);
+        const zipEntries = Object.values(zip.files).filter(entry =>
+          !entry.dir &&
+          !entry.name.startsWith('__MACOSX') &&
+          /\.(xlsx|xls|csv)$/i.test(entry.name)
+        );
+        for (const entry of zipEntries) {
+          const baseName = entry.name.split('/').pop();
+          const arrayBuf = await entry.async('arraybuffer');
+          parseExcelBuffer(baseName, arrayBuf);
+        }
+      } else if (/\.(xlsx|xls|csv)$/i.test(lower)) {
+        const arrayBuf = await file.arrayBuffer();
+        parseExcelBuffer(file.name, arrayBuf);
+      }
+    }
+
+    loadedSheets.sort((a, b) => naturalCompare(a.fileName, b.fileName));
+    rebuildMergedData();
+  }
+
+  function parseExcelBuffer(fileName, arrayBuffer) {
+    const wb = XLSX.read(arrayBuffer, { type: 'array' });
+    const firstSheetName = wb.SheetNames[0];
+    const ws = wb.Sheets[firstSheetName];
+    const rawData = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+    const nonEmptyRows = rawData.filter(row => row.some(cell => String(cell).trim() !== ''));
+    if (nonEmptyRows.length === 0) return;
+
+    const headers = nonEmptyRows[0].map(h => String(h).trim());
+    const rows = nonEmptyRows.slice(1);
+
+    const existingIdx = loadedSheets.findIndex(item => item.fileName === fileName);
+    const sheetObj = { fileName, sheetName: firstSheetName, headers, rows };
+    if (existingIdx >= 0) {
+      loadedSheets[existingIdx] = sheetObj;
+    } else {
+      loadedSheets.push(sheetObj);
+    }
+  }
+
+  function rebuildMergedData() {
+    if (loadedSheets.length === 0) {
+      document.getElementById('result-section').classList.add('hidden');
+      document.getElementById('file-chips').innerHTML = '';
+      return;
+    }
+
+    const addSourceCol = document.getElementById('opt-add-source').checked;
+    const sortMode = document.getElementById('opt-sort').value;
+
+    const baseHeaders = loadedSheets[0].headers;
+    mergedHeaders = addSourceCol ? ['원본파일(학급)', ...baseHeaders] : [...baseHeaders];
+
+    let combined = [];
+    for (const sheet of loadedSheets) {
+      const sourceLabel = sheet.fileName.replace(/\.[^/.]+$/, '');
+      for (const r of sheet.rows) {
+        const normalizedRow = baseHeaders.map((_, idx) => r[idx] !== undefined ? r[idx] : '');
+        combined.push(addSourceCol ? [sourceLabel, ...normalizedRow] : normalizedRow);
+      }
+    }
+
+    if (sortMode === 'first_col') {
+      const targetIdx = addSourceCol ? 1 : 0;
+      combined.sort((a, b) => naturalCompare(String(a[targetIdx]), String(b[targetIdx])));
+    }
+
+    mergedRows = combined;
+    renderUI();
+  }
+
+  function renderUI() {
+    const chipContainer = document.getElementById('file-chips');
+    chipContainer.innerHTML = loadedSheets.map(s =>
+      `<div class="chip">📄 ${escapeHtml(s.fileName)} <span class="cnt">${s.rows.length}명</span></div>`
+    ).join('');
+
+    document.getElementById('stat-files').textContent = loadedSheets.length;
+    document.getElementById('stat-rows').textContent = mergedRows.length;
+    document.getElementById('result-section').classList.remove('hidden');
+
+    renderAutoSummary();
+
+    const thead = document.getElementById('preview-thead');
+    thead.innerHTML = `<tr><th style="width:70px;">순번</th>${mergedHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>`;
+    renderTableBody();
+  }
+
+  function renderTableBody() {
+    const tbody = document.getElementById('preview-tbody');
+    const keyword = (document.getElementById('table-search')?.value || '').trim().toLowerCase();
+    const addSourceCol = document.getElementById('opt-add-source').checked;
+    const lastColIdx = mergedHeaders.length - 1;
+
+    const filtered = keyword
+      ? mergedRows.filter(row => row.some(cell => String(cell).toLowerCase().includes(keyword)))
+      : mergedRows;
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${mergedHeaders.length + 1}" style="padding:28px; color:#8c8578;">검색 결과와 일치하는 데이터가 없어요 🐣</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((row, idx) => {
+      const cellsHtml = row.map((cell, cIdx) => {
+        const text = escapeHtml(String(cell));
+        if (addSourceCol && cIdx === 0) {
+          return `<td><span class="class-tag">${text}</span></td>`;
+        }
+        if (hasCategoryBadge && cIdx === lastColIdx && text !== '') {
+          return `<td><span class="subject-tag">${text}</span></td>`;
+        }
+        return `<td>${text}</td>`;
+      }).join('');
+
+      return `<tr><td><span class="num-badge">${idx + 1}</span></td>${cellsHtml}</tr>`;
+    }).join('');
+  }
+
+  function getCategoryCounts() {
+    if (mergedRows.length === 0 || mergedHeaders.length === 0) return null;
+    const lastColIdx = mergedHeaders.length - 1;
+    const colName = mergedHeaders[lastColIdx];
+    const counts = {};
+    for (const row of mergedRows) {
+      const val = String(row[lastColIdx] || '').trim();
+      if (!val) continue;
+      counts[val] = (counts[val] || 0) + 1;
+    }
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    if (entries.length > 0 && entries.length <= Math.max(20, mergedRows.length * 0.5)) {
+      return { colName, entries };
+    }
+    return null;
+  }
+
+  function renderAutoSummary() {
+    const summarySection = document.getElementById('summary-section');
+    const summaryArea = document.getElementById('summary-area');
+    const summary = getCategoryCounts();
+    if (!summary) {
+      hasCategoryBadge = false;
+      summarySection.classList.add('hidden');
+      summaryArea.innerHTML = '';
+      return;
+    }
+    hasCategoryBadge = true;
+    document.getElementById('summary-col-name').textContent = summary.colName;
+    summarySection.classList.remove('hidden');
+    summaryArea.innerHTML = summary.entries.map(([name, cnt]) =>
+      `<div class="pill">${escapeHtml(name)} <strong>${cnt}명</strong></div>`
+    ).join('');
+  }
+
+  function downloadExcel() {
+    if (mergedRows.length === 0) return;
+
+    const wb = XLSX.utils.book_new();
+    const sheetTitle = loadedSheets[0]?.sheetName || '취합결과';
+    const wsData = [mergedHeaders, ...mergedRows];
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+    ws['!cols'] = mergedHeaders.map((h, colIdx) => {
+      let maxLen = String(h).length * 2;
+      for (let i = 0; i < Math.min(mergedRows.length, 200); i++) {
+        const valLen = String(mergedRows[i][colIdx] || '').length * 1.8;
+        if (valLen > maxLen) maxLen = valLen;
+      }
+      return { wch: Math.min(Math.max(maxLen + 4, 12), 40) };
+    });
+
+    XLSX.utils.book_append_sheet(wb, ws, sheetTitle);
+
+    if (document.getElementById('opt-add-summary').checked) {
+      const summary = getCategoryCounts();
+      if (summary) {
+        const sumAoA = [
+          [summary.colName, '인원수'],
+          ...summary.entries,
+          ['합계', mergedRows.length]
+        ];
+        const wsSum = XLSX.utils.aoa_to_sheet(sumAoA);
+        wsSum['!cols'] = [{ wch: 24 }, { wch: 12 }];
+        XLSX.utils.book_append_sheet(wb, wsSum, '항목별_집계');
+      }
+    }
+
+    let rawName = document.getElementById('opt-filename').value.trim() || '전체학급_취합결과';
+    if (!rawName.toLowerCase().endsWith('.xlsx')) {
+      rawName += '.xlsx';
+    }
+
+    XLSX.writeFile(wb, rawName);
+  }
+
+  function resetAll() {
+    loadedSheets = [];
+    mergedHeaders = [];
+    mergedRows = [];
+    const searchInput = document.getElementById('table-search');
+    if (searchInput) searchInput.value = '';
+    rebuildMergedData();
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
